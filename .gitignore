@@ -1,0 +1,41 @@
+# CMake & Build outputs
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+
+# Compiled object files, static/shared libraries, executables
+*.o
+*.obj
+*.d
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+*.out
+*.pdb
+*.ilk
+*.map
+*.elf
+*.bin
+*.hex
+
+# IDE / Editor / Language Server (personal paths vary per teammate)
+.vscode/
+.idea/
+.cache/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
