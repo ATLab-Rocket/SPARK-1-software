@@ -1,7 +1,6 @@
 /* OWNER: Student A */
+#include "fsm/fsm_config.h"
 #include "fsm/fsm_handlers.h"
-
-#include <stddef.h>
 
 fsm_state_t fsm_preflight_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
 {
@@ -14,8 +13,8 @@ fsm_state_t fsm_preflight_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_ou
      * - Manual commands (check ctx->new_command):
      *   - FSM_CMD_TO_STANDBY (T2): set out->cmd_result = FSM_CMD_ACCEPTED, return FSM_STATE_STANDBY.
      *   - FSM_CMD_TO_DEBUG (T3): set out->cmd_result = FSM_CMD_ACCEPTED, return FSM_STATE_DEBUG.
-     *   - FSM_CMD_CALIBRATE: set out->cmd_result = FSM_CMD_ACCEPTED and
-     *     out->actions.request_calibration = true (stay in FSM_STATE_PREFLIGHT).
+     *   - FSM_CMD_CALIBRATE: set out->cmd_result = FSM_CMD_ACCEPTED and stay in FSM_STATE_PREFLIGHT
+     *     (upper-layer calibration module executes calibration when out->cmd_result == FSM_CMD_ACCEPTED).
      * - Automatic liftoff detection (T5):
      *   - Only evaluate when in->nav.valid == true and preflight preconditions hold
      *     (in->preflight.rbf_removed && in->preflight.calibrated && in->preflight.selfcheck_ok).
@@ -26,15 +25,4 @@ fsm_state_t fsm_preflight_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_ou
      * TODO(spec): ASCENT_DEBOUNCE_SAMPLES is TBD in docs/fsm_spec.md Section 7 (Q7).
      */
     return FSM_STATE_PREFLIGHT;
-}
-
-void fsm_preflight_enter(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
-{
-    (void)in;
-    (void)out;
-
-    if (ctx != NULL) {
-        ctx->log_rate = FSM_LOG_RATE_LOW;
-        /* TODO(student): Reset ctx->ascent_debounce via fsm_debounce_reset() when implementing T5. */
-    }
 }

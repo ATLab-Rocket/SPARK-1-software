@@ -2,8 +2,6 @@
 #include "fsm/fsm_config.h"
 #include "fsm/fsm_handlers.h"
 
-#include <stddef.h>
-
 fsm_state_t fsm_ascent_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
 {
     (void)ctx;
@@ -20,15 +18,4 @@ fsm_state_t fsm_ascent_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_outpu
      * TODO(spec): BURNOUT_ACC_MG and BURNOUT_HOLD_MS are TBD in docs/fsm_spec.md Section 7 (Q7, Q8).
      */
     return FSM_STATE_ASCENT;
-}
-
-void fsm_ascent_enter(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
-{
-    (void)in;
-    (void)out;
-
-    if (ctx != NULL) {
-        ctx->log_rate = FSM_LOG_RATE_HIGH;
-        /* TODO(student): Reset ctx->burnout_debounce via fsm_debounce_reset() when implementing T6. */
-    }
 }

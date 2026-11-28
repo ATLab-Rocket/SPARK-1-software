@@ -16,17 +16,6 @@ static const fsm_step_fn_t k_default_step_table[FSM_STATE_COUNT] = {
     [FSM_STATE_TOUCHDOWN] = fsm_touchdown_step
 };
 
-static const fsm_enter_fn_t k_default_enter_table[FSM_STATE_COUNT] = {
-    [FSM_STATE_STANDBY]   = fsm_standby_enter,
-    [FSM_STATE_PREFLIGHT] = fsm_preflight_enter,
-    [FSM_STATE_DEBUG]     = fsm_debug_enter,
-    [FSM_STATE_ASCENT]    = fsm_ascent_enter,
-    [FSM_STATE_COASTING]  = fsm_coasting_enter,
-    [FSM_STATE_APOGEE]    = fsm_apogee_enter,
-    [FSM_STATE_DESCEND]   = fsm_descend_enter,
-    [FSM_STATE_TOUCHDOWN] = fsm_touchdown_enter
-};
-
 /*
  * Allowed transition matrix built from docs/fsm_spec.md Section 3 (T1-T9 only,
  * plus self-transitions). Unlisted transitions are unconditionally blocked.
@@ -75,19 +64,16 @@ void fsm_init(fsm_context_t *ctx)
 
     memset(ctx, 0, sizeof(*ctx));
     ctx->state = FSM_STATE_STANDBY;
-    ctx->log_rate = FSM_LOG_RATE_LOW;
 }
 
-void fsm_update_with_tables(fsm_context_t *ctx,
-                            const fsm_input_t *in,
-                            fsm_output_t *out,
-                            const fsm_step_fn_t step_table[FSM_STATE_COUNT],
-                            const fsm_enter_fn_t enter_table[FSM_STATE_COUNT])
+void fsm_update_with_table(fsm_context_t *ctx,
+                           const fsm_input_t *in,
+                           fsm_output_t *out,
+                           const fsm_step_fn_t step_table[FSM_STATE_COUNT])
 {
     fsm_state_t next;
 
-    if ((ctx == NULL) || (in == NULL) || (out == NULL) ||
-        (step_table == NULL) || (enter_table == NULL)) {
+    if ((ctx == NULL) || (in == NULL) || (out == NULL) || (step_table == NULL)) {
         return;
     }
 
@@ -96,13 +82,11 @@ void fsm_update_with_tables(fsm_context_t *ctx,
     }
 
     /*
-     * 1. Reset output and all one-shot action requests.
-     * TODO(spec): Conservative choices for Q14 (all request_* one-shot) and
-     *             Q15 (prev_state initialized to ctx->state).
+     * 1. Reset output structure.
+     * TODO(spec): Conservative choice for Q15 (prev_state initialized to ctx->state).
      */
     memset(out, 0, sizeof(*out));
     out->prev_state = ctx->state;
-    out->actions.log_rate = ctx->log_rate;
     out->cmd_result = FSM_CMD_REJECTED_NONE;
     out->cmd_generation = 0U;
     out->state_changed = false;
@@ -139,25 +123,22 @@ void fsm_update_with_tables(fsm_context_t *ctx,
         next = ctx->state;
     }
 
-    /* 6. Apply state transition and invoke new state's enter hook once. */
+    /* 6. Apply state transition and reset debounce counters on state change. */
     if (next != ctx->state) {
         out->prev_state = ctx->state;
         ctx->state = next;
         ctx->state_entry_ms = in->timestamp_ms;
         out->state_changed = true;
-
-        if (enter_table[ctx->state] != NULL) {
-            enter_table[ctx->state](ctx, in, out);
-        }
+        fsm_debounce_reset(&ctx->ascent_debounce);
+        fsm_debounce_reset(&ctx->burnout_debounce);
     }
 
-    /* 7. Populate final state, elapsed time in state, and persistent log rate. */
+    /* 7. Populate final state and elapsed time in state. */
     out->state = ctx->state;
     out->time_in_state_ms = in->timestamp_ms - ctx->state_entry_ms;
-    out->actions.log_rate = ctx->log_rate;
 }
 
 void fsm_update(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
 {
-    fsm_update_with_tables(ctx, in, out, k_default_step_table, k_default_enter_table);
+    fsm_update_with_table(ctx, in, out, k_default_step_table);
 }

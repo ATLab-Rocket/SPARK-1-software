@@ -19,15 +19,3 @@ fsm_state_t fsm_coasting_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_out
      */
     return FSM_STATE_COASTING;
 }
-
-void fsm_coasting_enter(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)
-{
-    (void)ctx;
-    (void)in;
-    (void)out;
-
-    /*
-     * SAFETY-CRITICAL: do not implement without maintainer approval.
-     * Triggers parachute deployment or physical actions.
-     */
-}
