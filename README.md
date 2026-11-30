@@ -1,6 +1,6 @@
-# FARCX Rocket Flight FSM（C99 純狀態機骨架）
+# SPARK-1 Rocket Flight FSM（C99 純狀態機骨架）
 
-純 C99、同時可在 PC 與 STM32CubeIDE 上編譯的 FARCX 火箭飛行有限狀態機（FSM）骨架。
+純 C99、同時可在 PC 與 STM32CubeIDE 上編譯的 SPARK-1 火箭飛行有限狀態機（FSM）骨架。
 不依賴任何硬體、HAL、RTOS 或動態記憶體；所有介面與轉換規則以 `docs/fsm_spec.md`（v0.2 Draft）為唯一依據，規格疑問與解決紀錄集中於 `docs/SPEC_QUESTIONS.md`。
 
 ---
@@ -177,11 +177,11 @@ cmake --build build
 
 ```cmake
 add_subdirectory(fsm)
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE farcx_fsm)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE SPARK-1_fsm)
 ```
 
-- `arm-none-eabi-gcc` 會自動繼承主專案的 MCU 編譯參數（如 `-mcpu=cortex-m4 -mthumb`），將 `farcx_fsm` 編成 ARM 靜態函式庫。
-- `fsm/CMakeLists.txt` 內的嚴格警告旗標（`-Wall -Wextra -Wpedantic -Werror -std=c99`）僅以 `PRIVATE` 套用在 `farcx_fsm`，不會影響 ST HAL 程式碼。
+- `arm-none-eabi-gcc` 會自動繼承主專案的 MCU 編譯參數（如 `-mcpu=cortex-m4 -mthumb`），將 `SPARK-1_fsm` 編成 ARM 靜態函式庫。
+- `fsm/CMakeLists.txt` 內的嚴格警告旗標（`-Wall -Wextra -Wpedantic -Werror -std=c99`）僅以 `PRIVATE` 套用在 `SPARK-1_fsm`，不會影響 ST HAL 程式碼。
 
 #### STM32 整合注意事項
 - **不要把 PC 編出的 `build/libfarcx_fsm.a` 拿給 STM32 連結**：PC 產出的是 x86_64 機器碼，STM32 必須由 `arm-none-eabi-gcc` 從 `.c` 重新編譯。
