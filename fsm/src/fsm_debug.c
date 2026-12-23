@@ -1,4 +1,4 @@
-/* OWNER: Tingyu */
+/* OWNER: 陳依彤 */
 /*
  * SAFETY-CRITICAL: do not implement without maintainer approval.
  * Triggers parachute deployment or physical actions.

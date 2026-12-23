@@ -1,4 +1,4 @@
-/* OWNER: Student B */
+/* OWNER: 江承澔 */
 #include "fsm/fsm_config.h"
 #include "fsm/fsm_handlers.h"
 
@@ -11,11 +11,12 @@ fsm_state_t fsm_ascent_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_outpu
     /*
      * TODO(student): Implement ASCENT handler (T6, spec 6.4 & 7):
      * - Ignore all ground commands (dispatcher already sets FSM_CMD_REJECTED_ILLEGAL_STATE).
-     * - Pause automatic transition when in->nav.valid == false.
-     * - Burnout condition (T6): in->nav.acc_axial_mg < BURNOUT_ACC_MG sustained for
-     *   BURNOUT_HOLD_MS (using ctx->burnout_debounce once spec Q8 clarifies ms vs samples).
+     * - Pause sensor-based transition when in->nav.valid == false.
+     * - Burnout condition (T6, presentation p.14):
+     *   (d(acc_axial_mg)/dt < 0 for BURNOUT_DEBOUNCE_SAMPLES consecutive samples
+     *    using ctx->burnout_debounce) OR (flight_time_ms >= BURNOUT_FLIGHT_TIME_MS).
      * - When burnout is confirmed, return FSM_STATE_COASTING.
-     * TODO(spec): BURNOUT_ACC_MG and BURNOUT_HOLD_MS are TBD in docs/fsm_spec.md Section 7 (Q7, Q8).
+     * TODO(spec): Needs liftoff_ms & prev_acc_axial_mg in fsm_context_t (see SPEC_QUESTIONS.md Q8).
      */
     return FSM_STATE_ASCENT;
 }

@@ -7,28 +7,28 @@
 /* Per-state step handler signature (docs/fsm_spec.md Section 8). */
 typedef fsm_state_t (*fsm_step_fn_t)(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* STANDBY (OWNER: Student A) */
+/* STANDBY (OWNER: 江承澔) */
 fsm_state_t fsm_standby_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* PREFLIGHT (OWNER: Student A) */
+/* PREFLIGHT (OWNER: 江承澔) */
 fsm_state_t fsm_preflight_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* DEBUG (OWNER: Tingyu) */
+/* DEBUG (OWNER: 陳依彤) */
 fsm_state_t fsm_debug_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* ASCENT (OWNER: Student B) */
+/* ASCENT (OWNER: 江承澔) */
 fsm_state_t fsm_ascent_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* COASTING (OWNER: Tingyu) */
+/* COASTING (OWNER: 張庭瑜 / Tingyu) */
 fsm_state_t fsm_coasting_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* APOGEE (OWNER: Tingyu) */
+/* APOGEE (OWNER: 李彥慶) */
 fsm_state_t fsm_apogee_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* DESCEND (OWNER: Tingyu) */
+/* DESCEND (OWNER: 李彥慶) */
 fsm_state_t fsm_descend_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
-/* TOUCHDOWN (OWNER: Student B) */
+/* TOUCHDOWN (OWNER: 張庭瑜 / Tingyu) */
 fsm_state_t fsm_touchdown_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out);
 
 /* Pure table-injection hook for future dispatcher testing without global mutable state. */

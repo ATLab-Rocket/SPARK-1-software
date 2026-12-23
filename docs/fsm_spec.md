@@ -1,4 +1,4 @@
-# FARCX FSM Spec v0.2
+# SPARK-1 FSM Spec v0.2
 
 **狀態：Draft，待學長簽核** · 作者：Tingyu · 來源：學長的「火箭概念設計與功能需求確認」投影片（p.14）
 
@@ -55,9 +55,9 @@ typedef enum {
 | T2 | PREFLIGHT | STANDBY | 手動 | 收到 `CMD_TO_STANDBY` |
 | T3 | PREFLIGHT | DEBUG | 手動 | 收到 `CMD_TO_DEBUG` |
 | T4 | DEBUG | PREFLIGHT | 手動 | 收到 `CMD_TO_PREFLIGHT` |
-| T5 | PREFLIGHT | ASCENT | 自動 | `加速度 > 3g` **且** `高度 > 50m` **\[給定\]**，連續 N 個取樣 **\[提案\]**，且 preflight 前置條件滿足（見 §6.2）**\[提案\]** |
-| T6 | ASCENT | COASTING | 自動 | 推力加速度下降（燃盡）：`acc_axial_mg < BURNOUT_ACC_MG` 持續 `BURNOUT_HOLD_MS` **\[TBD\]** |
-| T7 | COASTING | APOGEE | 自動 | `高度 ≥ 3100m` **\[給定\]**, or `垂直速度 >= 0` |
+| T5 | PREFLIGHT | ASCENT | 自動 | `加速度 > 3g` **且** `高度 > 50m` **\[給定\]**，連續 `ASCENT_DEBOUNCE_SAMPLES`（7 個取樣）**\[已定案\]**，且 preflight 前置條件滿足（見 §6.2）**\[提案\]** |
+| T6 | ASCENT | COASTING | 自動 | 燃盡：`加速度變化率 < 0` 連續 `BURNOUT_DEBOUNCE_SAMPLES`（5 筆資料）**或** 發射後飛行時間 `≥ BURNOUT_FLIGHT_TIME_MS`（7.6 s）**\[給定\]** |
+| T7 | COASTING | APOGEE | 自動 | `alt_agl_cm ≥ APOGEE_ALT_CM`（3100 m）**或** `vel_z_cmps < APOGEE_VEL_THRESH_CMPS`（25 m/s）**或** 發射後飛行時間 `≥ APOGEE_FLIGHT_TIME_MS`（26.1 s）**\[給定\]** |
 | T8 | APOGEE | DESCEND | 自動 | `alt_agl_cm ≤ 30000`（300 m，下降中）**\[給定\] 需要備援方案 ?** |
 | T9 | DESCEND | TOUCHDOWN | 自動 | 著陸判定：高度變化量與加速度長時間幾近靜止 **\[TBD\]** |
 
@@ -202,15 +202,17 @@ typedef struct {
 
 | 參數 | 值 | 來源 |
 | --- | --- | --- |
-| `ASCENT_ACC_THRESH_MG` | 3000 | **\[給定\]** |
-| `ASCENT_ALT_THRESH_CM` | 5000 | **\[給定\]** |
-| `ASCENT_DEBOUNCE_SAMPLES` | TBD（建議 5 至 10 個取樣） | **\[提案\]** |
-| `BURNOUT_ACC_MG` | TBD | **\[TBD\]** |
-| `BURNOUT_HOLD_MS` | TBD | **\[TBD\]** |
-| `APOGEE_ALT_CM` | 310000 | **\[給定\]** |
-| `MAIN_DEPLOY_ALT_CM` | 30000 | **\[給定\]** |
+| `ASCENT_ACC_THRESH_MG` | 3000（3 g） | **\[給定\]**（p.14） |
+| `ASCENT_ALT_THRESH_CM` | 5000（50 m） | **\[給定\]**（p.14） |
+| `ASCENT_DEBOUNCE_SAMPLES` | 7（連續 7 個取樣） | **\[已定案\]** |
+| `BURNOUT_DEBOUNCE_SAMPLES` | 5（連續 5 筆 `加速度變化率 < 0`） | **\[給定\]**（p.14） |
+| `BURNOUT_FLIGHT_TIME_MS` | 7600（7.6 s） | **\[給定\]**（p.2、p.10、p.14、p.16） |
+| `APOGEE_ALT_CM` | 310000（3100 m） | **\[給定\]**（p.14） |
+| `APOGEE_VEL_THRESH_CMPS` | 2500（25 m/s） | **\[給定\]**（p.14） |
+| `APOGEE_FLIGHT_TIME_MS` | 26100（26.1 s） | **\[給定\]**（p.2、p.9、p.10、p.14、p.16） |
+| `MAIN_DEPLOY_ALT_CM` | 30000（300 m） | **\[給定\]**（p.2、p.10、p.14、p.16） |
 | `LANDING_STILL_MS` | TBD | **\[TBD\]** |
-| `LANDING_VEL_THRESH_CMPS` | TBD | **\[TBD\]** |
+| `LANDING_VEL_THRESH_CMPS` | TBD（參考：主傘下降速率 7.48 m/s，落海後需考慮海浪晃動） | **\[TBD\]** |
 
 所有參數集中在 `fsm_config.h`，handler 內不得出現 magic number。
 

@@ -134,7 +134,7 @@ if (fsm_debounce_update(&ctx->ascent_debounce, cond, ASCENT_DEBOUNCE_SAMPLES)) {
    - **禁止** 全域可變變數（狀態資料統一放 `fsm_context_t`）。
    - **禁止** HAL / 晶片廠商標頭檔與 `printf`。
 3. **禁止 magic number**：所有門檻數值統一集中於 `include/fsm/fsm_config.h`。
-4. **安全關鍵狀態勿動**：標示 `SAFETY-CRITICAL` 的 4 個狀態（`DEBUG`、`COASTING`、`APOGEE`、`DESCEND`）涉及開傘與實體動作邏輯，未經 Tingyu 審核請勿實作。
+4. **安全關鍵狀態須經審核**：標示 `SAFETY-CRITICAL` 的 4 個狀態（`DEBUG`、`COASTING`、`APOGEE`、`DESCEND`）涉及開傘與實體動作邏輯，負責同學實作或修改前／合併前須經張庭瑜（Tingyu）審核。
 5. **規格有疑問先查文件**：遇到 `[TBD]` 或不確定的地方，請先看 `docs/fsm_spec.md` 與 `docs/SPEC_QUESTIONS.md`，不要自己猜數字。
 
 ---
@@ -157,7 +157,7 @@ cmake -S fsm -B build
 cmake --build build
 ```
 
-編譯成功後會在 `build/` 產生靜態函式庫 `libfarcx_fsm.a` 與 `compile_commands.json`。
+編譯成功後會在 `build/` 產生靜態函式庫 `libSPARK-1_fsm.a` 與 `compile_commands.json`。
 
 > **關於單元測試（`test/`）**：目前尚未建立測試目錄與測試框架（待後續決定測試框架後再補上）。核心分派器已預留無全域狀態的 `fsm_update_with_table()` 介面，方便日後直接接入測試。
 
@@ -184,32 +184,32 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE SPARK-1_fsm)
 - `fsm/CMakeLists.txt` 內的嚴格警告旗標（`-Wall -Wextra -Wpedantic -Werror -std=c99`）僅以 `PRIVATE` 套用在 `SPARK-1_fsm`，不會影響 ST HAL 程式碼。
 
 #### STM32 整合注意事項
-- **不要把 PC 編出的 `build/libfarcx_fsm.a` 拿給 STM32 連結**：PC 產出的是 x86_64 機器碼，STM32 必須由 `arm-none-eabi-gcc` 從 `.c` 重新編譯。
+- **不要把 PC 編出的 `build/libSPARK-1_fsm.a` 拿給 STM32 連結**：PC 產出的是 x86_64 機器碼，STM32 必須由 `arm-none-eabi-gcc` 從 `.c` 重新編譯。
 - **未來加入單元測試時**：請在 `fsm/CMakeLists.txt` 用 CMake 選項（如 `option(FSM_BUILD_TESTS ... OFF)`）包住 PC 測試目標，避免交叉編譯給 STM32 時把 PC 測試一起編入。
 
 ---
 
 ## 五、檔案與負責人對照表（Ownership）
 
-| 檔案路徑 | 負責人（Owner） | 說明 |
+| 檔案路徑 / 模組 | 負責人（Owner） | 說明 |
 | --- | --- | --- |
-| `docs/fsm_spec.md` | Tingyu | 規格書 v0.2 Draft（契約文件） |
-| `docs/SPEC_QUESTIONS.md` | Tingyu | 規格書待確認疑問與已解決紀錄 |
-| `CMakeLists.txt` | Tingyu | CMake 建置設定（C99 + 嚴格警告 + `compile_commands.json`） |
-| `README.md` | Tingyu | 架構說明、寫法教學、PC/CubeIDE 編譯與分工表 |
-| `include/fsm/fsm.h` | Tingyu | 公開 API：`fsm_init()`、`fsm_update()` |
-| `include/fsm/fsm_types.h` | Tingyu | 規格書型別定義與 `fsm_context_t` |
-| `include/fsm/fsm_config.h` | Tingyu | 第 7 節所有門檻常數（禁止 magic number） |
-| `include/fsm/fsm_handlers.h` | Tingyu | 8 個狀態 `step` 函式宣告與測試注入介面 |
-| `include/fsm/fsm_util.h` | Tingyu | 去彈跳工具 `fsm_debounce_t` 宣告 |
-| `src/fsm.c` | Tingyu | 分派器核心（指令消費、T1–T9 轉換表檢查、自動重置 debounce） |
-| `src/fsm_util.c` | Tingyu | 去彈跳工具實作 |
-| `src/fsm_standby.c` | **Student A** | `STANDBY` 狀態 handler（T1，spec §6.1） |
-| `src/fsm_preflight.c` | **Student A** | `PREFLIGHT` 狀態 handler（T2、T3、T5、`CALIBRATE`，spec §6.2） |
-| `src/fsm_ascent.c` | **Student B** | `ASCENT` 狀態 handler（T6，spec §6.4） |
-| `src/fsm_touchdown.c` | **Student B** | `TOUCHDOWN` 狀態 handler（終態，spec §6.8） |
-| `src/fsm_debug.c` | **Tingyu** | **SAFETY-CRITICAL**（未經維護者核准勿修改） |
-| `src/fsm_coasting.c` | **Tingyu** | **SAFETY-CRITICAL**（未經維護者核准勿修改） |
-| `src/fsm_apogee.c` | **Tingyu** | **SAFETY-CRITICAL**（未經維護者核准勿修改） |
-| `src/fsm_descend.c` | **Tingyu** | **SAFETY-CRITICAL**（未經維護者核准勿修改） |
-| `test/sim/flight_profile.[ch]` | **Student C** | *（待後續建立測試目錄時新增）* 合成飛行曲線產生器 |
+| `docs/fsm_spec.md` | **張庭瑜（Tingyu）** | 規格書 v0.2 Draft（契約文件） |
+| `docs/SPEC_QUESTIONS.md` | **張庭瑜（Tingyu）** | 規格書待確認疑問與已解決紀錄 |
+| `README.md` | **張庭瑜（Tingyu）** | 架構說明、寫法教學、PC/CubeIDE 編譯與分工表 |
+| `fsm/CMakeLists.txt` | **張庭瑜（Tingyu）** | CMake 建置設定（C99 + 嚴格警告 + `compile_commands.json`） |
+| `fsm/include/fsm/fsm.h` | **張庭瑜（Tingyu）** | FSM 主架構公開 API：`fsm_init()`、`fsm_update()` |
+| `fsm/include/fsm/fsm_types.h` | **張庭瑜（Tingyu）** | FSM 主架構型別定義與 `fsm_context_t` |
+| `fsm/include/fsm/fsm_config.h` | **張庭瑜（Tingyu）** | 第 7 節所有門檻常數（禁止 magic number） |
+| `fsm/include/fsm/fsm_handlers.h` | **張庭瑜（Tingyu）** | 8 個狀態 `step` 函式宣告與測試注入介面 |
+| `fsm/include/fsm/fsm_util.h` | **張庭瑜（Tingyu）** | 去彈跳工具 `fsm_debounce_t` 宣告 |
+| `fsm/src/fsm.c` | **張庭瑜（Tingyu）** | FSM 主架構核心框架、狀態轉移邏輯（T1–T9）與事件觸發機制 |
+| `fsm/src/fsm_util.c` | **張庭瑜（Tingyu）** | 去彈跳工具實作 |
+| `fsm/src/fsm_standby.c` | **江承澔** | `STANDBY`：系統待機狀態，初始化檢查與等待發射指令（T1，spec §6.1） |
+| `fsm/src/fsm_preflight.c` | **江承澔** | `PREFLIGHT`：飛行前檢查、感測器校正與發射前準備狀態（T2、T3、T5、`CALIBRATE`，spec §6.2） |
+| `fsm/src/fsm_ascent.c` | **江承澔** | `ASCENT`：火箭點火升空、推力爬升階段與燃盡偵測（T6，spec §6.4） |
+| `fsm/src/fsm_coasting.c` | **張庭瑜（Tingyu）** | `COASTING`：引擎熄火後慣性滑行上升階段與頂點偵測邏輯（T7，spec §6.5，**SAFETY-CRITICAL**） |
+| `fsm/src/fsm_apogee.c` | **李彥慶** | `APOGEE`：到達最高點狀態與下降切換，供上層觸發開小傘（T8，spec §6.6，**SAFETY-CRITICAL，須經維護者審核**） |
+| `fsm/src/fsm_descend.c` | **李彥慶** | `DESCEND`：降落傘展開後下降階段追蹤與著陸偵測，供上層觸發開大傘（T9，spec §6.7，**SAFETY-CRITICAL，須經維護者審核**） |
+| `fsm/src/fsm_touchdown.c` | **張庭瑜（Tingyu）** | `TOUCHDOWN`：著陸終態管理，供上層停止高頻紀錄並切換至低功耗回收模式（spec §6.8） |
+| `fsm/src/fsm_debug.c` | **陳依彤** | `DEBUG`：除錯與測試專用狀態，允許手動覆寫與診斷輸出（T4，spec §6.3，**SAFETY-CRITICAL，須經維護者審核**） |
+| HIL（未來 `test/` / HIL 模組） | **陳依彤** | 硬體在環測試（Hardware-in-the-Loop）介面與模擬訊號注入 |

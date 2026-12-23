@@ -1,4 +1,4 @@
-/* OWNER: Student A */
+/* OWNER: 江承澔 */
 #include "fsm/fsm_config.h"
 #include "fsm/fsm_handlers.h"
 
@@ -22,7 +22,6 @@ fsm_state_t fsm_preflight_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_ou
      *                in->nav.alt_agl_cm > ASCENT_ALT_THRESH_CM.
      *   - Debounce with fsm_debounce_update(&ctx->ascent_debounce, cond, ASCENT_DEBOUNCE_SAMPLES).
      *   - When debounced true, return FSM_STATE_ASCENT.
-     * TODO(spec): ASCENT_DEBOUNCE_SAMPLES is TBD in docs/fsm_spec.md Section 7 (Q7).
      */
     return FSM_STATE_PREFLIGHT;
 }

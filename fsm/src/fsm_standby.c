@@ -1,4 +1,4 @@
-/* OWNER: Student A */
+/* OWNER: 江承澔 */
 #include "fsm/fsm_handlers.h"
 
 fsm_state_t fsm_standby_step(fsm_context_t *ctx, const fsm_input_t *in, fsm_output_t *out)

@@ -81,7 +81,7 @@ typedef struct {
 
 /* ---- Internal FSM Context (POD) ---- */
 /* TODO(spec): docs/SPEC_QUESTIONS.md Q2 (command.id vs command.generation),
- *             Q8 (BURNOUT_HOLD_MS vs sample-based debounce), Q9 (T7-T9 debounce). */
+ *             Q8 (T6/T7 will need liftoff_ms & prev_acc_axial_mg), Q9 (T7-T9 debounce). */
 typedef struct {
     fsm_state_t    state;
     uint32_t       state_entry_ms;

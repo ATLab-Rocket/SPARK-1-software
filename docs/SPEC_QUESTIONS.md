@@ -1,4 +1,4 @@
-# FARCX FSM 規格待確認問題清單（SPEC QUESTIONS）
+# SPARK-1 FSM 規格待確認問題清單（SPEC QUESTIONS）
 
 本文件追蹤對照 `docs/fsm_spec.md` 建立與演進程式碼骨架時，發現的所有規格疑問、矛盾點與 `[TBD]` 參數。
 **原則**：尚未解決的問題請勿在程式碼中私自猜測答案；已解決的問題保留紀錄並標註 `[已解決]` 與解法，方便團隊追溯設計脈絡。
@@ -7,10 +7,10 @@
 
 ## 一、核心項目（Q1–Q5）
 
-### Q1. `[待確認]` T7 垂直速度條件符號疑似寫反（`vel_z_cmps >= 0`）
-- **規格位置**：第 3 節（轉換 T7）、第 4 節（`nav.vel_z_cmps`）
-- **問題說明**：第 4 節定義垂直速度 `vel_z_cmps` 為「向上為正」。但第 3 節 T7 寫 `高度 >= 3100m, or 垂直速度 >= 0`。在無動力滑行上升階段（`COASTING`），火箭正在往上飛、`vel_z_cmps` 本來就是正的，若寫 `>= 0` 會在剛燃盡進入 `COASTING` 的第一個 loop 就立刻誤判到達頂點。
-- **待確認**：T7 原本意思是否應為 `vel_z_cmps <= 0`？另外是否需要搭配 debounce（連續多筆取樣成立）？
+### Q1. `[已解決]` T7 垂直速度條件符號疑似寫反（`vel_z_cmps >= 0`）
+- **原問題說明**：v0.1 第 3 節 T7 寫成 `垂直速度 >= 0`，與第 4 節「向上為正」矛盾，會在剛進入 `COASTING` 時立即誤觸發。
+- **解法（對照投影片 p.14）**：投影片明確定義 T7 為 **`高度達到 3100m` 或 `速度 < 25 m/s` 或 `到達 26.1 秒飛行時間`**。已將規格與 `fsm_config.h` 更新為 `APOGEE_ALT_CM = 310000`、`APOGEE_VEL_THRESH_CMPS = 2500`（`vel_z_cmps < 2500`）、`APOGEE_FLIGHT_TIME_MS = 26100U`。
+- **後續提醒**：實作 T7 時需確認 `APOGEE_FLIGHT_TIME_MS` 的計時起點（進入 `ASCENT` 的 `liftoff_ms`），並評估 `vel_z_cmps < 2500` 是否需搭配 debounce 避免雜訊。
 
 ### Q2. `[待確認]` `command.id` 與 `command.generation` 命名不一致
 - **規格位置**：第 4 節（`fsm_input_t.command` 結構與規則）、第 5 節（`fsm_output_t.cmd_generation`）
@@ -21,6 +21,7 @@
 ### Q3. `[待確認]` T8 缺乏備援方案與「下降中」判定定義
 - **規格位置**：第 3 節（轉換 T8）
 - **問題說明**：T8 寫 `alt_agl_cm <= 30000`（300 m，下降中）並標註「需要備援方案 ?」，但未定義備援條件（例如開引導傘後經過固定秒數的計時器備援、或氣壓計失效時如何處理），也未明訂「下降中」是否要同時檢查 `vel_z_cmps < 0`。
+- **投影片參考數據**：p.16 模擬圖顯示主傘約於 `t ≈ 92 s` 展開、著陸於 `t ≈ 127 s`；p.8 需求 `AV-2` 亦要求航電回收啟動需有額外獨立或冗餘設計。
 - **待確認**：T8 的備援方案與下降方向檢查條件為何？
 
 ### Q4. `[已解決]` Log 記錄頻率（Hz）尚未定義
@@ -39,21 +40,26 @@
 - **原問題說明**：v0.1 第 6.8 節寫 TOUCHDOWN 進入動作要請求將 log flush 到儲存媒體，但第 5 節 `fsm_output_t.actions` 沒有對應欄位。
 - **解法（v0.2 架構重構）**：已將整個 `actions` 結構移出 FSM；log flush 與降速改由上層 `logger` 模組在偵測到 `out.state == FSM_STATE_TOUCHDOWN`（與 `out.state_changed`）時自行執行。
 
-### Q7. `[待確認]` 第 7 節所有 `[TBD]` / `[提案]` 參數尚未定案，且 T9 缺少對應常數
+### Q7. `[部分解決]` 第 7 節 `[TBD]` / `[提案]` 參數尚未完全定案，且 T9 缺少對應常數
 - **規格位置**：第 3 節（T5、T6、T9）、第 7 節（設定參數）
-- **問題說明**：以下 5 個參數尚未有最終定案數值：
-  - `ASCENT_DEBOUNCE_SAMPLES`（`[提案]`，建議 5 至 10 個取樣）
-  - `BURNOUT_ACC_MG`（`[TBD]`）
-  - `BURNOUT_HOLD_MS`（`[TBD]`）
+- **已定案並更新至 `fsm_config.h`**：
+  - `ASCENT_DEBOUNCE_SAMPLES = 7U`（連續 7 個取樣）
+  - `BURNOUT_DEBOUNCE_SAMPLES = 5U`（連續 5 筆 `加速度變化率 < 0`，取代原 `BURNOUT_ACC_MG`）
+  - `BURNOUT_FLIGHT_TIME_MS = 7600U`（發射後 7.6 秒，取代原 `BURNOUT_HOLD_MS`）
+  - `APOGEE_VEL_THRESH_CMPS = 2500`（25 m/s）
+  - `APOGEE_FLIGHT_TIME_MS = 26100U`（26.1 秒飛行時間）
+- **待水面感測器模擬測試後定案、目前維持 `[TBD]` 的 2 個參數**：
   - `LANDING_STILL_MS`（`[TBD]`）
-  - `LANDING_VEL_THRESH_CMPS`（`[TBD]`）
-  - 另外，T9 條件描述為「高度變化量與加速度長時間幾近靜止」，但第 7 節目前只列出時間與速度門檻，尚未列出高度變化量門檻與加速度靜止門檻常數。
-- **骨架目前保守做法**：在 `fsm_config.h` 先將 `[TBD]` 參數以 `0` / `0U` 佔位並標註 `TODO(spec)`，確保能編譯且不私自捏造飛行數值。
+  - `LANDING_VEL_THRESH_CMPS`（`[TBD]`；投影片 p.2/10/16 僅給出主傘穩定下降／觸水速率 `7.48 m/s = 748 cm/s`，且火箭降落於海面漂浮，訂定門檻時需考量海浪上下晃動）
+  - 另外，T9 條件描述為「高度變化量與加速度長時間幾近靜止」，第 7 節目前仍未列出高度變化量門檻與加速度靜止門檻常數（可於水面實測後一併確認是否納入）。
+- **骨架目前保守做法**：尚未定案的 2 個參數在 `fsm_config.h` 維持 `0` / `0U` 佔位並標註 `TODO(spec)`。
 
-### Q8. `[待確認]` T6 時間制（`BURNOUT_HOLD_MS`）與取樣次數制（`fsm_debounce_t`）的對應方式
-- **規格位置**：第 3 節（T6）、第 7 節（`BURNOUT_HOLD_MS`）
-- **問題說明**：T6 規格使用毫秒（持續 `BURNOUT_HOLD_MS`），但 `fsm_context_t` 預留的去彈跳工具 `fsm_debounce_t` 是以「連續取樣次數」計數，且第 7 節沒有定義主迴圈週期（例如 `FSM_LOOP_PERIOD_MS`）。
-- **待確認**：T6 未來是要改用 `in->timestamp_ms` 計算經過毫秒數、改定義 `BURNOUT_DEBOUNCE_SAMPLES`，還是新增主迴圈週期常數來換算？
+### Q8. `[已解決]` T6 時間制（`BURNOUT_HOLD_MS`）與取樣次數制（`fsm_debounce_t`）的對應方式
+- **原問題說明**：v0.1 第 3/7 節使用毫秒（`BURNOUT_HOLD_MS`），但 `fsm_context_t` 的 `fsm_debounce_t` 是以取樣次數計數。
+- **解法（對照投影片 p.14）**：投影片明確採用**雙條件 OR**：
+  1. `加速度變化率 < 0 連續 5 筆資料`（取樣次數制 → `BURNOUT_DEBOUNCE_SAMPLES = 5U`，直接對應 `ctx->burnout_debounce`）；
+  2. **或** `發射後達到 7.6 秒`（飛行時間超時 → `BURNOUT_FLIGHT_TIME_MS = 7600U`）。
+- **實作待補項目**：開始實作 T6 / T7 邏輯前，`fsm_context_t` 需新增 `liftoff_ms`（進入 `ASCENT` 時記錄，供 7.6 s 與 26.1 s 計算飛行時間）以及 `prev_acc_axial_mg` / `has_prev_acc`（供 T6 計算加速度變化率 `< 0`）。另建議確認固態引擎推力曲線在燃盡前若短暫下降，是否需搭配最低飛行時間或加速度上限避免過早進入 `COASTING`。
 
 ### Q9. `[待確認]` T7 / T8 / T9 是否也需要去彈跳（debounce）計數器
 - **規格位置**：第 1 節原則 5、第 3 節（T7、T8、T9）
